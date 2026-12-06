@@ -129,12 +129,19 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Delete older releases
-      uses: dev-drprasad/delete-older-releases@v0.3.3
+      uses: actions/github-script@v7
       with:
-        keep_latest: 2
-        delete_tags: true
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          const releases = await github.paginate(github.rest.repos.listReleases, {
+            owner: context.repo.owner, repo: context.repo.repo, per_page: 100
+          })
+          // 只清理 x86 固件的 F-wrt_ 系列，保留 360T7 的 F-wrt-360t7_ 系列
+          const x86 = releases.filter(r => r.tag_name.startsWith('F-wrt_'))
+          for (const r of x86.slice(2)) {
+            core.info(`Deleting ${r.tag_name}`)
+            await github.rest.repos.deleteRelease({owner: context.repo.owner, repo: context.repo.repo, release_id: r.id})
+            await github.rest.git.deleteRef({owner: context.repo.owner, repo: context.repo.repo, ref: `tags/${r.tag_name}`})
+          }
 
     - name: Delete workflow runs
       uses: Mattraks/delete-workflow-runs@v2
