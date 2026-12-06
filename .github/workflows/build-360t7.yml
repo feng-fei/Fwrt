@@ -82,7 +82,7 @@ jobs:
         cd openwrt/bin/targets/mediatek/filogic
         rm -rf packages
         shopt -s nullglob
-        for file in *.itb *.fip *.bin; do
+        for file in *.itb *.fip qihoo_360t7-preloader.bin mt7981-ram-*-bl2.bin; do
           mv "$file" "F-wrt-360t7-${STRAP_DATE}-${file}"
         done
         echo "FIRMWARE=$PWD" >> $GITHUB_ENV
