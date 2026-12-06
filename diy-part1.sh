@@ -19,6 +19,10 @@ sed -i '/^start_service() {/a\
     mount -t bpf bpf /sys/fs/bpf 2>/dev/null || true' package/luci-app-honk/honk/files/honk.init
 install -m 0755 "/tmp/honk-core-${HONK_CORE_VER}-x86_64-unknown-linux-musl-full/honk-core" \
   package/luci-app-honk/honk/files/honk-core.bin
+# 添加 MaoFan 主题（仓库为 packages/ 多包结构，按 README 拷入 package/maofan）
+git clone --depth 1 https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan
+mkdir -p package/maofan
+cp -r /tmp/maofan/packages/* package/maofan/
 #luci-app-aurora 增加
 git clone https://github.com/eamonxg/luci-theme-aurora.git package/luci-theme-aurora
 git clone https://github.com/eamonxg/luci-app-aurora-config.git package/luci-app-aurora-config
