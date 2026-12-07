@@ -1,0 +1,148 @@
+name: Build 360T7 AP (CloseWRT-style)
+
+# 复刻 VIKINGYFY/CloseWRT-CI 的编译框架：
+# 空 .config 起步 + Config/*.txt + Scripts/Settings.sh + make defconfig && make clean
+# 不再继承 defconfig/mt7981-ax3000.config
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 20 * * 6'   # 每周日 04:00 北京时间
+
+env:
+  WRT_REPO: https://github.com/chasey-dev/immortalwrt-mt798x-rebase
+  WRT_BRANCH: 25.12
+  WRT_CONFIG: MT7981-360T7
+  WRT_THEME: maofan
+  WRT_NAME: Fwrt
+  WRT_SSID: Fwrt
+  WRT_WORD: 12345678
+  WRT_IP: 192.168.1.1
+  WRT_MARK: Fwrt
+  TZ: Asia/Shanghai
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize environment
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get -yqq update
+          sudo apt-get -yqq full-upgrade
+          sudo apt-get -yqq autoremove --purge
+          sudo apt-get -yqq autoclean
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential bzip2 ca-certificates ccache clang \
+            cmake cpio curl device-tree-compiler dos2unix file flex \
+            g++-multilib gawk gcc-multilib genisoimage gettext git jq \
+            libbpf-dev libclang-dev libdw-dev libelf-dev libncurses-dev libssl-dev lld \
+            llvm ninja-build patch perl pkgconf python3 python3-cryptography \
+            python3-dev python3-packaging python3-pyelftools python3-setuptools qemu-utils rsync swig \
+            unzip wget xz-utils zlib1g-dev zstd
+          sudo timedatectl set-timezone "$TZ"
+          sudo mkdir -p /mnt/build_wrt
+          sudo chown $USER:$USER /mnt/build_wrt
+          sudo ln -s /mnt/build_wrt $GITHUB_WORKSPACE/wrt
+
+      - name: Clone source
+        run: |
+          git clone --depth=1 --single-branch --branch $WRT_BRANCH $WRT_REPO ./wrt/
+          cd ./wrt/
+          echo "WRT_HASH=$(git rev-parse HEAD)" >> $GITHUB_ENV
+          echo "WRT_DATE=$(TZ=UTC-8 date +'%y.%m.%d-%H.%M.%S')" >> $GITHUB_ENV
+          if [ -f ./scripts/projectsmirrors.json ]; then
+            jq -e --tab 'del(.[][] | select(test(".cn/|tencent|aliyun")))' \
+              ./scripts/projectsmirrors.json > ./scripts/projectsmirrors.json.tmp
+            mv -- ./scripts/projectsmirrors.json.tmp ./scripts/projectsmirrors.json
+          fi
+
+      - name: Normalize scripts
+        run: |
+          find ./ -maxdepth 3 -type f -iregex ".*\(txt\|sh\)$" -exec dos2unix {} \; -exec chmod +x {} \;
+
+      - name: Update feeds
+        run: |
+          cd ./wrt/
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Custom packages
+        run: |
+          cd ./wrt/
+          $GITHUB_WORKSPACE/Scripts/Packages.sh
+          $GITHUB_WORKSPACE/Scripts/Handles.sh
+          $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
+
+      - name: Custom settings
+        run: |
+          cd ./wrt/
+          # 与 CloseWRT-CI 一致：从空 .config 起步，逐行追加配置
+          cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
+          $GITHUB_WORKSPACE/Scripts/Settings.sh
+          $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
+          make defconfig -j$(nproc) && make clean -j$(nproc)
+
+      - name: Download sources
+        run: |
+          cd ./wrt/
+          make download -j$(nproc)
+
+      - name: Compile firmware
+        run: |
+          cd ./wrt/
+          make -j$(nproc) || make -j1 V=s
+
+      - name: Organize firmware
+        run: |
+          cd ./wrt/
+          UPLOAD="$GITHUB_WORKSPACE/wrt/upload"
+          mkdir -p "$UPLOAD"
+          cp -f ./.config "$UPLOAD/Config-360T7-$WRT_DATE.txt"
+          cd ./bin/targets/mediatek/filogic
+          shopt -s nullglob
+          for f in *.itb *.fip qihoo_360t7-preloader.bin mt7981-ram-*-bl2.bin; do
+            mv "$f" "$UPLOAD/Fwrt-360T7-$WRT_DATE-$f"
+          done
+          echo "FIRMWARE=$UPLOAD" >> $GITHUB_ENV
+          ls -lh "$UPLOAD"
+
+      - name: Release firmware
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: F-wrt-360t7-ap-${{ env.WRT_DATE }}
+          name: Fwrt 360T7 AP (CloseWRT-style) - ${{ env.WRT_DATE }}
+          files: |
+            ${{ env.FIRMWARE }}/Fwrt-360T7-*
+            ${{ env.FIRMWARE }}/Config-*.txt
+          body: |
+            复刻 VIKINGYFY/CloseWRT-CI 编译框架的 360T7 固件（仅 360T7 一台设备）
+
+            源码：${{ env.WRT_REPO }}
+            分支：${{ env.WRT_BRANCH }}
+            提交：${{ env.WRT_HASH }}
+            配置生成：空 .config + Config/*.txt + Scripts/Settings.sh + make defconfig
+            主题：MaoFan ｜ 中文：开启
+            登录地址：${{ env.WRT_IP }}
+            WIFI：${{ env.WRT_SSID }} / ${{ env.WRT_WORD }}
+
+      - name: Delete older AP releases
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner: context.repo.owner, repo: context.repo.repo, per_page: 100
+            })
+            const mine = releases.filter(r => r.tag_name.startsWith('F-wrt-360t7-ap-'))
+            for (const r of mine.slice(2)) {
+              core.info(`Deleting ${r.tag_name}`)
+              await github.rest.repos.deleteRelease({owner: context.repo.owner, repo: context.repo.repo, release_id: r.id})
+              await github.rest.git.deleteRef({owner: context.repo.owner, repo: context.repo.repo, ref: `tags/${r.tag_name}`})
+            }
