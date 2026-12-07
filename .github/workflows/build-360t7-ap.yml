@@ -107,9 +107,11 @@ jobs:
           mkdir -p "$UPLOAD"
           cp -f ./.config "$UPLOAD/Config-360T7-$WRT_DATE.txt"
           cd ./bin/targets/mediatek/filogic
-          shopt -s nullglob
-          for f in *.itb *.fip qihoo_360t7-preloader.bin mt7981-ram-*-bl2.bin; do
-            mv "$f" "$UPLOAD/Fwrt-360T7-$WRT_DATE-$f"
+          # Move every regular firmware file in this target dir (avoids literal-glob mismatch);
+          # non-files such as the packages/ directory are skipped.
+          for f in *; do
+            [ -f "$f" ] || continue
+            mv -f "$f" "$UPLOAD/Fwrt-360T7-$WRT_DATE-$f"
           done
           echo "FIRMWARE=$UPLOAD" >> $GITHUB_ENV
           ls -lh "$UPLOAD"
