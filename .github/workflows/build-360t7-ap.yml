@@ -23,6 +23,7 @@ env:
 
 permissions:
   contents: write
+  actions: write   # actions/cache save 需要写权限
 
 jobs:
   build:
@@ -57,6 +58,8 @@ jobs:
           git clone --depth=1 --single-branch --branch $WRT_BRANCH $WRT_REPO ./wrt/
           cd ./wrt/
           echo "WRT_HASH=$(git rev-parse HEAD)" >> $GITHUB_ENV
+          echo "WRT_CACHE_PREFIX=Fwrt-360t7-ap-$WRT_BRANCH-mediatek-filogic" >> $GITHUB_ENV
+          echo "WRT_CACHE_KEY=Fwrt-360t7-ap-$WRT_BRANCH-mediatek-filogic-$(git rev-parse HEAD)" >> $GITHUB_ENV
           echo "WRT_DATE=$(TZ=UTC-8 date +'%y.%m.%d-%H.%M.%S')" >> $GITHUB_ENV
           if [ -f ./scripts/projectsmirrors.json ]; then
             jq -e --tab 'del(.[][] | select(test(".cn/|tencent|aliyun")))' \
@@ -67,6 +70,28 @@ jobs:
       - name: Normalize scripts
         run: |
           find ./ -maxdepth 3 -type f -iregex ".*\(txt\|sh\)$" -exec dos2unix {} \; -exec chmod +x {} \;
+
+      - name: Restore build cache
+        id: cache-restore
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ env.WRT_CACHE_KEY }}
+          restore-keys: ${{ env.WRT_CACHE_PREFIX }}-
+          path: |
+            ./wrt/.ccache
+            ./wrt/staging_dir/host*
+            ./wrt/staging_dir/tool*
+
+      - name: Prepare restored build cache
+        if: steps.cache-restore.outputs.cache-matched-key != ''
+        run: |
+          # 触摸 stamp 文件让 make 认为 host/toolchain 已是最新，避免整段重编
+          find ./wrt/staging_dir -type d -name stamp -not -path '*target*' | while read -r DIR; do
+            find "$DIR" -type f -exec touch {} +
+          done
+          mkdir -p ./wrt/tmp
+          echo "1" > ./wrt/tmp/.build
+          echo "restored build cache: ${{ steps.cache-restore.outputs.cache-matched-key }}"
 
       - name: Update feeds
         run: |
@@ -99,6 +124,16 @@ jobs:
         run: |
           cd ./wrt/
           make -j$(nproc) || make -j1 V=s
+
+      - name: Save build cache
+        if: success() && steps.cache-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ env.WRT_CACHE_KEY }}
+          path: |
+            ./wrt/.ccache
+            ./wrt/staging_dir/host*
+            ./wrt/staging_dir/tool*
 
       - name: Organize firmware
         run: |
