@@ -93,6 +93,13 @@ jobs:
           echo "1" > ./wrt/tmp/.build
           echo "restored build cache: ${{ steps.cache-restore.outputs.cache-matched-key }}"
 
+      - name: Enable debug pagealloc
+        run: |
+          cd ./wrt/
+          sed -i 's|^# CONFIG_DEBUG_PAGEALLOC is not set$|CONFIG_DEBUG_PAGEALLOC=y\nCONFIG_DEBUG_PAGEALLOC_ENABLE_DEFAULT=y|' \
+            target/linux/generic/config-6.12
+          grep -n 'DEBUG_PAGEALLOC' target/linux/generic/config-6.12
+
       - name: Update feeds
         run: |
           cd ./wrt/
