@@ -72,3 +72,14 @@ MGLRU_CFG="target/linux/generic/config-6.12"
 if [ -f "$MGLRU_CFG" ] && grep -q '^CONFIG_LRU_GEN=y' "$MGLRU_CFG"; then
 	FIX "disable-mglru" "$MGLRU_CFG" sed -i 's/^CONFIG_LRU_GEN=y/# CONFIG_LRU_GEN is not set/; s/^CONFIG_LRU_GEN_ENABLED=y/# CONFIG_LRU_GEN_ENABLED is not set/' "$MGLRU_CFG"
 fi
+
+# 6.12 squashfs_readahead() 的批量 __readahead_batch + put_page 在 MT7981 上
+# 概率性破坏 folio 引用计数/LRU 统计（kmodloader 读 overlayfs 下的 .ko 时 panic）。
+# 移除 ->readahead，让 read_pages() 退回逐页 ->read_folio，绕开该批量释放路径。
+# 补丁通过 OpenWrt 的 target/linux/generic/pending-6.12/ 机制在编译内核前应用。
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SQUASHFS_PATCH_SRC="$REPO_ROOT/patches/901-squashfs-disable-readahead.patch"
+SQUASHFS_PATCH_DST="target/linux/generic/pending-6.12/901-squashfs-disable-readahead.patch"
+if [ -f "$SQUASHFS_PATCH_SRC" ] && [ -d "target/linux/generic/pending-6.12" ] && [ ! -f "$SQUASHFS_PATCH_DST" ]; then
+	FIX "disable-squashfs-readahead" "$SQUASHFS_PATCH_SRC" cp "$SQUASHFS_PATCH_SRC" "$SQUASHFS_PATCH_DST"
+fi

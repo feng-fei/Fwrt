@@ -1,0 +1,28 @@
+From: Fwrt <fwrt@local>
+Subject: squashfs: disable readahead on 6.12 to avoid folio/LRU UAF panic
+
+MT7981 (360T7) intermittently panics while kmodloader reads .ko files through
+overlayfs backed by squashfs:
+
+  filemap_add_folio: WARN_ON_ONCE(folio_test_active(folio))
+  mem_cgroup_update_lru_size(..., 4, -2836): lru_size -2835
+  __free_one_page+0x318: unable to handle kernel NULL pointer dereference
+
+The common stack is squashfs_readahead() batching folios via __readahead_batch()
+and then unlock_page()/put_page()-ing them, which can release a folio twice or
+release one whose refcount/order has already been corrupted. Disabling
+->readahead makes read_pages() use the per-folio ->read_folio path instead,
+which handles one page at a time and does not do the batch put_page loop.
+
+Verified against Linux v6.12.118 fs/squashfs/file.c, lines 660-665.
+
+--- a/fs/squashfs/file.c
++++ b/fs/squashfs/file.c
+@@ -660,6 +660,6 @@
+ }
+ 
+ const struct address_space_operations squashfs_aops = {
+ 	.read_folio = squashfs_read_folio,
+-	.readahead = squashfs_readahead
++	/* disabled: 6.12 squashfs readahead folio UAF/LRU panic on MT7981 */
+ };
