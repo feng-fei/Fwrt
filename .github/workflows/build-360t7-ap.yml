@@ -93,6 +93,15 @@ jobs:
           echo "1" > ./wrt/tmp/.build
           echo "restored build cache: ${{ steps.cache-restore.outputs.cache-matched-key }}"
 
+      - name: Apply kernel RX ring patches
+        run: |
+          cd ./wrt/
+          kv=$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/mediatek/Makefile | head -n 1)
+          echo "KERNEL_PATCHVER=$kv"
+          mkdir -p "target/linux/mediatek/patches-$kv"
+          cp "$GITHUB_WORKSPACE"/patches/*.patch "target/linux/mediatek/patches-$kv/"
+          ls -l "target/linux/mediatek/patches-$kv/" | tail -4
+
       - name: Update feeds
         run: |
           cd ./wrt/
