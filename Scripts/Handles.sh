@@ -72,3 +72,24 @@ MGLRU_CFG="target/linux/generic/config-6.12"
 if [ -f "$MGLRU_CFG" ] && grep -q '^CONFIG_LRU_GEN=y' "$MGLRU_CFG"; then
 	FIX "disable-mglru" "$MGLRU_CFG" sed -i 's/^CONFIG_LRU_GEN=y/# CONFIG_LRU_GEN is not set/; s/^CONFIG_LRU_GEN_ENABLED=y/# CONFIG_LRU_GEN_ENABLED is not set/' "$MGLRU_CFG"
 fi
+
+# ===================== 诊断分支专用（diag-debug-alloc，勿合入 main）=====================
+# 现象：360T7 + 6.12 启动 12~14s 内随机 Oops（victim 每次不同：squashfs_readahead 的
+# __folio_put、__handle_mm_fault 写只读线性映射页、load_module 的 vfree），且伴随
+#   - filemap_add_folio: WARN_ON_ONCE(folio_test_active)  ← 新分配的页已带 PG_active
+#   - 打印的 "Modules linked in" 字符串本身是乱码
+#   - swapper pgtable（current->mm 被读成 NULL）
+# 说明是"有人往内核内存乱写"，squashfs 只是受害者。要抓凶手，需要让内核在
+# 首次踩坏的瞬间自己报错并打印调用栈。
+DIAG_CFG="target/linux/generic/config-6.12"
+if [ -f "$DIAG_CFG" ] && ! grep -q 'Fwrt diag memdebug' "$DIAG_CFG"; then
+	{
+		echo ''
+		echo '# Fwrt diag memdebug: 打开 SLUB 红区/毒化 + DEBUG_LIST + DEBUG_PAGEALLOC'
+		echo 'CONFIG_SLUB_DEBUG=y'
+		echo 'CONFIG_SLUB_DEBUG_ON=y'
+		echo 'CONFIG_DEBUG_LIST=y'
+		echo 'CONFIG_DEBUG_PAGEALLOC=y'
+		echo 'CONFIG_DEBUG_PAGEALLOC_ENABLE_DEFAULT=y'
+	} >> "$DIAG_CFG"
+fi
