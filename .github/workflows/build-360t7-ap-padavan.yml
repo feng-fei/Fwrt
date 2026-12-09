@@ -65,6 +65,7 @@ jobs:
           CONFIG_PACKAGE_luci-theme-maofan=y
           EOF
           # 沿用既有 AP 精简配置（原厂 MTK 驱动 + 精简插件 + 内核网络加速）
+          cat "$GITHUB_WORKSPACE/Config/MT7981-360T7.txt" >> .config
           cat "$GITHUB_WORKSPACE/Config/GENERAL.txt" >> .config
           make defconfig
           echo "--- 关键选项 ---"
