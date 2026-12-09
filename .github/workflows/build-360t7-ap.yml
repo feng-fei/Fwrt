@@ -93,6 +93,13 @@ jobs:
           echo "1" > ./wrt/tmp/.build
           echo "restored build cache: ${{ steps.cache-restore.outputs.cache-matched-key }}"
 
+      - name: Enable page_owner
+        run: |
+          cd ./wrt/
+          sed -i 's|bootargs-append = " root=/dev/fit0 rootwait"|bootargs-append = " page_owner=on root=/dev/fit0 rootwait"|' \
+            target/linux/mediatek/dts/mt7981b-qihoo-360t7-common.dtsi
+          grep -n 'page_owner' target/linux/mediatek/dts/mt7981b-qihoo-360t7-common.dtsi
+
       - name: Update feeds
         run: |
           cd ./wrt/
@@ -112,6 +119,7 @@ jobs:
           # 与 CloseWRT-CI 一致：从空 .config 起步，逐行追加配置
           cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
           $GITHUB_WORKSPACE/Scripts/Settings.sh
+          printf '%s\n' 'CONFIG_PAGE_OWNER=y' 'CONFIG_DEBUG_VM=y' >> .config
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
