@@ -72,3 +72,16 @@ MGLRU_CFG="target/linux/generic/config-6.12"
 if [ -f "$MGLRU_CFG" ] && grep -q '^CONFIG_LRU_GEN=y' "$MGLRU_CFG"; then
 	FIX "disable-mglru" "$MGLRU_CFG" sed -i 's/^CONFIG_LRU_GEN=y/# CONFIG_LRU_GEN is not set/; s/^CONFIG_LRU_GEN_ENABLED=y/# CONFIG_LRU_GEN_ENABLED is not set/' "$MGLRU_CFG"
 fi
+
+# 回灌上游 squashfs folio 系列中的 bugfix（PATCH 02/03/04，Tal Zussman 2026-11）：
+# - readahead_expand 用 (len | mask) + 1，在窗口已按块对齐时会多读一整块，
+#   造成 __readahead_batch 越界批量 put_page，触发 folio/LRU 引用计数破坏；
+#   改为 round_up(len, block_size)。
+# - page actor 分配失败时释放已 grab 的 page；fragment copy 失败时 unmap 当前 page。
+# 已对 Linux 6.12.118 的 fs/squashfs/file.c + file_direct.c 实测干净应用。
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SQUASHFS_BUGFIX_SRC="$REPO_ROOT/patches/902-squashfs-upstream-bugfixes.patch"
+SQUASHFS_BUGFIX_DST="target/linux/generic/pending-6.12/902-squashfs-upstream-bugfixes.patch"
+if [ -f "$SQUASHFS_BUGFIX_SRC" ] && [ -d "target/linux/generic/pending-6.12" ] && [ ! -f "$SQUASHFS_BUGFIX_DST" ]; then
+	FIX "squashfs-upstream-bugfixes" "$SQUASHFS_BUGFIX_SRC" cp "$SQUASHFS_BUGFIX_SRC" "$SQUASHFS_BUGFIX_DST"
+fi

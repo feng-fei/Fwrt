@@ -166,6 +166,7 @@ jobs:
             分支：${{ env.WRT_BRANCH }}
             提交：${{ env.WRT_HASH }}
             配置生成：空 .config + Config/*.txt + Scripts/Settings.sh + make defconfig
+            内核修复：关闭 MGLRU + 回灌上游 squashfs bugfix（readahead 多读一块 / page 泄漏）
             主题：MaoFan ｜ 中文：开启
             登录地址：${{ env.WRT_IP }}
             WIFI：${{ env.WRT_SSID }} / ${{ env.WRT_WORD }}

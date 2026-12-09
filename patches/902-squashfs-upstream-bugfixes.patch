@@ -1,0 +1,42 @@
+diff --git a/fs/squashfs/file.c b/fs/squashfs/file.c
+index 21aaa96..8f54c25 100644
+--- a/fs/squashfs/file.c
++++ b/fs/squashfs/file.c
+@@ -556,6 +556,7 @@ static int squashfs_readahead_fragment(struct page **page,
+ 	return 0;
+ 
+ failed:
++	squashfs_finish_page(actor);
+ 	squashfs_page_actor_free(actor);
+ 
+ out:
+@@ -578,7 +579,7 @@ static void squashfs_readahead(struct readahead_control *ractl)
+ 	loff_t file_end = i_size_read(inode) >> msblk->block_log;
+ 	unsigned int max_pages = 1UL << shift;
+ 
+-	readahead_expand(ractl, start, (len | mask) + 1);
++	readahead_expand(ractl, start, round_up(len, msblk->block_size));
+ 
+ 	pages = kmalloc_array(max_pages, sizeof(void *), GFP_KERNEL);
+ 	if (!pages)
+diff --git a/fs/squashfs/file_direct.c b/fs/squashfs/file_direct.c
+index d19d4db..5517466 100644
+--- a/fs/squashfs/file_direct.c
++++ b/fs/squashfs/file_direct.c
+@@ -71,7 +71,7 @@ int squashfs_readpage_block(struct page *target_page, u64 block, int bsize,
+ 	actor = squashfs_page_actor_init_special(msblk, page, pages, expected,
+ 						start_index << PAGE_SHIFT);
+ 	if (actor == NULL)
+-		goto out;
++		goto mark_errored;
+ 
+ 	/* Decompress directly into the page cache buffers */
+ 	res = squashfs_read_data(inode->i_sb, block, bsize, NULL, actor);
+@@ -119,7 +119,6 @@ mark_errored:
+ 		put_page(page[i]);
+ 	}
+ 
+-out:
+ 	kfree(page);
+ 	return res;
+ }
