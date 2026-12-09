@@ -100,6 +100,7 @@ jobs:
           echo "KERNEL_PATCHVER=$kv"
           mkdir -p "target/linux/mediatek/patches-$kv"
           cp "$GITHUB_WORKSPACE"/patches/*.patch "target/linux/mediatek/patches-$kv/"
+          # 999-zzz 前缀确保排在厂商 999-eth-* 补丁之后应用
           ls -l "target/linux/mediatek/patches-$kv/" | tail -4
 
       - name: Update feeds
