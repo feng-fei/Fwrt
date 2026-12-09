@@ -119,7 +119,8 @@ jobs:
           # 与 CloseWRT-CI 一致：从空 .config 起步，逐行追加配置
           cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
           $GITHUB_WORKSPACE/Scripts/Settings.sh
-          printf '%s\n' 'CONFIG_PAGE_OWNER=y' 'CONFIG_DEBUG_VM=y' >> .config
+          sed -i 's|^# CONFIG_PAGE_OWNER is not set$|CONFIG_PAGE_OWNER=y\nCONFIG_PAGE_OWNER_ENABLE_DEFAULT=y|' target/linux/generic/config-6.12
+          grep -n 'PAGE_OWNER' target/linux/generic/config-6.12
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
