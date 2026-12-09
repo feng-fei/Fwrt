@@ -55,3 +55,12 @@ if grep -q '^define Package/weechat-minimal$' "$FEEDS_PATH/packages/net/weechat/
 		's/ +weechat / +!PACKAGE_weechat-full:weechat-minimal +PACKAGE_weechat-full:weechat-full /g' \
 		"$FEEDS_PATH/luci/applications/luci-app-weechat/Makefile"
 fi
+
+# 360T7 板载 ESMT SPI-NAND 由 Yuzhii0718 NMBM 版 U-Boot 管理（CONFIG_ENABLE_NAND_NMBM=y）。
+# 主线 DTS 的 spi_nand@0 缺少 NMBM 属性，会触发 U-Boot "FDT Mismatch!" 告警，
+# 并使内核 BMT/NMBM 坏块映射与 U-Boot 不一致（分区表对不上 → 挂不上 rootfs）。
+# 按 MT7981 其它机型（cudy-tr3000 / ax3000t）标准写法补齐三行，保持最新源码/内核不变。
+Q360T7_DTS="target/linux/mediatek/dts/mt7981b-qihoo-360t7-common.dtsi"
+if [ -f "$Q360T7_DTS" ] && ! grep -q 'mediatek,nmbm' "$Q360T7_DTS"; then
+	FIX "360t7-nmbm" "$Q360T7_DTS" sed -i '/compatible = "spi-nand";/a\        mediatek,nmbm;\n        mediatek,bmt-max-ratio = <1>;\n        mediatek,bmt-max-reserved-blocks = <64>;' "$Q360T7_DTS"
+fi
