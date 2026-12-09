@@ -64,3 +64,11 @@ Q360T7_DTS="target/linux/mediatek/dts/mt7981b-qihoo-360t7-common.dtsi"
 if [ -f "$Q360T7_DTS" ] && ! grep -q 'mediatek,nmbm' "$Q360T7_DTS"; then
 	FIX "360t7-nmbm" "$Q360T7_DTS" sed -i '/compatible = "spi-nand";/a\        mediatek,nmbm;\n        mediatek,bmt-max-ratio = <1>;\n        mediatek,bmt-max-reserved-blocks = <64>;' "$Q360T7_DTS"
 fi
+
+# 6.12 内核的 MGLRU（multi-generational LRU）在 MT7981 上存在间歇性 panic：
+# lru_gen_del_folio 释放 folio 时碰到 LIST_POISON (dead000000000122)，
+# kmodloader 读 overlayfs 时触发，约 2/3 概率崩溃重启。关闭 MGLRU 消除该问题。
+MGLRU_CFG="target/linux/generic/config-6.12"
+if [ -f "$MGLRU_CFG" ] && grep -q '^CONFIG_LRU_GEN=y' "$MGLRU_CFG"; then
+	FIX "disable-mglru" "$MGLRU_CFG" sed -i 's/^CONFIG_LRU_GEN=y/# CONFIG_LRU_GEN is not set/; s/^CONFIG_LRU_GEN_ENABLED=y/# CONFIG_LRU_GEN_ENABLED is not set/' "$MGLRU_CFG"
+fi
