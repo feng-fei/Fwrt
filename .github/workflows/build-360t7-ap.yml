@@ -146,7 +146,7 @@ jobs:
           # non-files such as the packages/ directory are skipped.
           for f in *; do
             [ -f "$f" ] || continue
-            mv -f "$f" "$UPLOAD/Fwrt-2512-360T7-$WRT_DATE-$f"
+            mv -f "$f" "$UPLOAD/Fwrt-360T7-$WRT_DATE-$f"
           done
           echo "FIRMWARE=$UPLOAD" >> $GITHUB_ENV
           ls -lh "$UPLOAD"
@@ -157,7 +157,7 @@ jobs:
       - name: Release firmware
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: Fwrt-2512-360t7-${{ env.WRT_DATE }}
+          tag_name: Fwrt-360t7-${{ env.WRT_DATE }}
           name: Fwrt 360T7 AP (CloseWRT-style) - ${{ env.WRT_DATE }}
           files: |
             ${{ env.FIRMWARE }}/Fwrt-*
