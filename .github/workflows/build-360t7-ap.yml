@@ -160,6 +160,9 @@ jobs:
           done
           echo "FIRMWARE=$UPLOAD" >> $GITHUB_ENV
           ls -lh "$UPLOAD"
+          FIRMWARE_COUNT=$(ls -1 "$UPLOAD"/Fwrt-* 2>/dev/null | wc -l)
+          echo "firmware files: $FIRMWARE_COUNT"
+          [ "$FIRMWARE_COUNT" -gt 0 ] || { echo "::error::没有生成任何固件文件"; exit 1; }
 
       - name: Release firmware
         uses: softprops/action-gh-release@v2
@@ -167,7 +170,7 @@ jobs:
           tag_name: F-wrt-360t7-ap-${{ env.WRT_DATE }}
           name: Fwrt 360T7 AP (CloseWRT-style) - ${{ env.WRT_DATE }}
           files: |
-            ${{ env.FIRMWARE }}/Fwrt-360T7-*
+            ${{ env.FIRMWARE }}/Fwrt-*
             ${{ env.FIRMWARE }}/Config-*.txt
           body: |
             复刻 VIKINGYFY/CloseWRT-CI 编译框架的 360T7 固件（仅 360T7 一台设备）
