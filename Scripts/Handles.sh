@@ -81,15 +81,17 @@ fi
 #   - swapper pgtable（current->mm 被读成 NULL）
 # 说明是"有人往内核内存乱写"，squashfs 只是受害者。要抓凶手，需要让内核在
 # 首次踩坏的瞬间自己报错并打印调用栈。
-DIAG_CFG="target/linux/generic/config-6.12"
-if [ -f "$DIAG_CFG" ] && ! grep -q 'Fwrt diag memdebug' "$DIAG_CFG"; then
-	{
-		echo ''
-		echo '# Fwrt diag memdebug: 打开 SLUB 红区/毒化 + DEBUG_LIST + DEBUG_PAGEALLOC'
-		echo 'CONFIG_SLUB_DEBUG=y'
-		echo 'CONFIG_SLUB_DEBUG_ON=y'
-		echo 'CONFIG_DEBUG_LIST=y'
-		echo 'CONFIG_DEBUG_PAGEALLOC=y'
-		echo 'CONFIG_DEBUG_PAGEALLOC_ENABLE_DEFAULT=y'
-	} >> "$DIAG_CFG"
-fi
+# wifi7 测试分支：只保留"分配时校验 struct page"这一项，去掉 SLUB_DEBUG/DEBUG_LIST，
+# 否则新内核树的 syncconfig 会因符号依赖重新提问而失败（run 48285301586 即此原因）。
+for DIAG_CFG in target/linux/generic/config-6.12 target/linux/mediatek/filogic/config-6.12; do
+	if [ -f "$DIAG_CFG" ] && ! grep -q 'Fwrt diag memdebug' "$DIAG_CFG"; then
+		{
+			echo ''
+			echo '# Fwrt diag memdebug: 分配时校验 struct page（bad_page 报告）'
+			echo 'CONFIG_DEBUG_PAGEALLOC=y'
+			echo 'CONFIG_DEBUG_PAGEALLOC_ENABLE_DEFAULT=y'
+			echo 'CONFIG_DEBUG_VM=y'
+		} >> "$DIAG_CFG"
+		break
+	fi
+done
