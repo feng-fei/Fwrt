@@ -112,6 +112,8 @@ jobs:
           # 与 CloseWRT-CI 一致：从空 .config 起步，逐行追加配置
           cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
           $GITHUB_WORKSPACE/Scripts/Settings.sh
+          # 关掉 MGLRU 与 MEMCG：崩溃点全部落在 lru_gen_del_folio / folio_lruvec_lock_irqsave
+          printf '%s\n' '# CONFIG_MEMCG is not set' '# CONFIG_LRU_GEN is not set' >> .config
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
