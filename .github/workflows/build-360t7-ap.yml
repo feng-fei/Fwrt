@@ -83,10 +83,12 @@ jobs:
           open(p, "w").write(new)
           print("Factory read-only removed")
           PYEOF
-          mkdir -p wrt/files/etc/wifi-cal wrt/files/etc/uci-defaults
+          mkdir -p wrt/files/etc/wifi-cal wrt/files/etc/uci-defaults wrt/files/etc/init.d wrt/files/usr/sbin
           cp -f calfw/factory_block.bin calfw/factory_orig_128k.bin wrt/files/etc/wifi-cal/
           cp -f calfw/98-apply-cal wrt/files/etc/uci-defaults/98-apply-cal
-          chmod +x wrt/files/etc/uci-defaults/98-apply-cal
+          cp -f calfw/initd-wifi-cal wrt/files/etc/init.d/wifi-cal
+          cp -f calfw/restore-factory-cal wrt/files/usr/sbin/restore-factory-cal
+          chmod +x wrt/files/etc/uci-defaults/98-apply-cal wrt/files/etc/init.d/wifi-cal wrt/files/usr/sbin/restore-factory-cal
           ls -l wrt/files/etc/wifi-cal/
 
       - name: Restore build cache
