@@ -1,0 +1,12 @@
+#!/bin/sh
+# 一次性把射频校准写回 Factory 分区（仅在 Factory 为可写的测试固件里生效）
+[ -f /etc/wifi-cal/.done ] && exit 0
+[ -f /etc/wifi-cal/factory_block.bin ] || exit 0
+dd if=/etc/wifi-cal/factory_block.bin of=/dev/mtd2 bs=1024 count=128 conv=notrunc 2>/dev/null || exit 0
+sync
+head -c 4 /dev/mtd2 | hexdump -C | grep -q "ff fe 82 4e" || exit 0
+touch /etc/wifi-cal/.done
+echo "== wifi calibration written, rebooting ==" > /dev/console
+sleep 8
+reboot
+exit 0

@@ -71,6 +71,24 @@ jobs:
         run: |
           find ./ -maxdepth 3 -type f -iregex ".*\(txt\|sh\)$" -exec dos2unix {} \; -exec chmod +x {} \;
 
+      - name: Patch Factory read-only and ship calibration
+        run: |
+          python3 - <<'PYEOF'
+          import re
+          p = "wrt/target/linux/mediatek/dts/mt7981b-qihoo-360t7.dts"
+          s = open(p).read()
+          new = re.sub(r'(factory: partition@180000 \{[^}]*?)read-only;\n', r'\1', s, flags=re.S)
+          if new == s:
+              raise SystemExit("factory node not patched")
+          open(p, "w").write(new)
+          print("Factory read-only removed")
+          PYEOF
+          mkdir -p wrt/files/etc/wifi-cal wrt/files/etc/uci-defaults
+          cp -f calfw/factory_block.bin calfw/factory_orig_128k.bin wrt/files/etc/wifi-cal/
+          cp -f calfw/98-apply-cal wrt/files/etc/uci-defaults/98-apply-cal
+          chmod +x wrt/files/etc/uci-defaults/98-apply-cal
+          ls -l wrt/files/etc/wifi-cal/
+
       - name: Restore build cache
         id: cache-restore
         uses: actions/cache/restore@v4
@@ -157,8 +175,8 @@ jobs:
       - name: Release firmware
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: Fwrt-360t7-${{ env.WRT_DATE }}
-          name: Fwrt 360T7 AP (CloseWRT-style) - ${{ env.WRT_DATE }}
+          tag_name: Fwrt-360t7-cal-${{ env.WRT_DATE }}
+          name: Fwrt 360T7 AP (cal-test) - ${{ env.WRT_DATE }}
           files: |
             ${{ env.FIRMWARE }}/Fwrt-*
             ${{ env.FIRMWARE }}/Config-*.txt
