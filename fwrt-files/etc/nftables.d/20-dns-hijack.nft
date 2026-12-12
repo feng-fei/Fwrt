@@ -1,0 +1,9 @@
+## 防 DNS 泄漏（Fwrt）：LAN 客户端去往公网的 53 端口查询强制重定向到 AGH（172.28.10.1:53）
+## 内网与 VPN 地址段（含 Tailscale 100.64.0.0/10）放行，不影响内网 DNS 服务器
+## 注意：若 OpenClash 开启 DNS 劫持（enable_redirect_dns != 0），客户端会绕过 AGH，二者不要同时启用
+chain fwrt_dns_hijack {
+    type nat hook prerouting priority dstnat - 10; policy accept;
+    iifname "br-lan" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } meta l4proto { tcp, udp } th dport 53 counter accept
+    iifname "br-lan" ip6 daddr { fd00::/8, fe80::/10 } meta l4proto { tcp, udp } th dport 53 counter accept
+    iifname "br-lan" meta l4proto { tcp, udp } th dport 53 counter redirect to :53
+}

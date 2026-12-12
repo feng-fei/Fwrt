@@ -1,0 +1,44 @@
+#!/bin/sh
+# Fwrt DNS 链路看门狗（由 cron 每分钟调用）
+# 只验证真实解析结果，避免把"服务器不可达"误判为"解析正常"
+LOCK=/tmp/fwrt-dns-watchdog.lock
+STATE=/tmp/fwrt-dns-fail
+[ -e "$LOCK" ] && exit 0
+touch "$LOCK"
+trap 'rm -f "$LOCK"' EXIT
+
+log() { logger -t fwrt-dns-watchdog "$*"; }
+resolves() { nslookup "$1" 172.28.10.1 2>/dev/null | grep -q "^Name:"; }
+
+# 1) AdGuardHome(53) 解析检查
+if ! resolves www.baidu.com; then
+	log "AGH(53) 解析失败，重启 AdGuardHome"
+	/etc/init.d/adguardhome restart >/dev/null 2>&1
+	sleep 8
+	if resolves www.baidu.com; then
+		log "AGH 已恢复"
+	else
+		log "AGH 重启后仍未恢复，需要人工处理"
+	fi
+fi
+
+# 2) Clash(7874) fake-ip 检查：连续两次异常才重启 OpenClash（重启很慢）
+if nslookup www.google.com 172.28.10.1 2>/dev/null | grep -q '198\.20\.'; then
+	rm -f "$STATE"
+else
+	if [ -e "$STATE" ]; then
+		log "Clash(7874) fake-ip 连续异常，重启 OpenClash"
+		rm -f "$STATE"
+		/etc/init.d/openclash restart >/dev/null 2>&1
+	else
+		date +%s > "$STATE"
+		log "Clash(7874) fake-ip 异常（第一次，先观察）"
+	fi
+fi
+
+# 3) dnsmasq(5353) 监听检查（DHCP 和本地名字依赖它）
+if ! netstat -lnu 2>/dev/null | grep -q ':5353 '; then
+	log "dnsmasq(5353) 未监听，重启 dnsmasq"
+	/etc/init.d/dnsmasq restart >/dev/null 2>&1
+fi
+exit 0
