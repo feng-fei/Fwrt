@@ -3,8 +3,7 @@ name: Auto Build F-wrt x86 (Fixed & Optimized)
 on:
   repository_dispatch:
   workflow_dispatch:
-  schedule:
-    - cron: '0 20 * * *' # 每天北京时间 04:00 运行
+  # 定时编译已移除：由 check-upstream.yml 在上游有更新时触发
 
 env:
   REPO_URL: https://github.com/immortalwrt/immortalwrt

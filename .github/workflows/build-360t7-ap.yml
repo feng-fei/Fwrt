@@ -6,8 +6,7 @@ name: Build 360T7 AP (CloseWRT-style)
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 20 * * 6'   # 每周日 04:00 北京时间
+  # 定时编译已移除：由 check-upstream.yml 在上游有更新时触发
 
 env:
   WRT_REPO: https://github.com/chasey-dev/immortalwrt-mt798x-rebase

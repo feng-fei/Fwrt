@@ -1,0 +1,111 @@
+# 检查上游源码是否有更新，有更新才触发对应的固件编译工作流（无更新则跳过，不浪费编译资源）
+# 基线保存在 .github/upstream-state.json（上次已触发编译的上游提交），触发编译时自动回写。
+# 手动强制重编：Actions -> 本工作流 -> Run workflow -> 勾选 force_build。
+name: Check upstream & auto build
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # 每 6 小时检查一次（UTC 时间）
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: '无视上游是否更新，强制重新编译全部固件'
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: write   # 回写 upstream-state.json
+  actions: write    # gh workflow run 触发编译工作流
+
+concurrency:
+  group: check-upstream
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check upstream sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check upstream & dispatch builds if updated
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_BUILD: ${{ inputs.force_build }}
+        run: |
+          set -uo pipefail
+          STATE_FILE=".github/upstream-state.json"
+          [ -f "$STATE_FILE" ] || echo '{}' > "$STATE_FILE"
+
+          declare -A NEW_SHAS
+          HAS_CHANGES=false
+          TRIGGER_LIST=""
+          SUMMARY_ROWS=""
+
+          check_one() {
+            local key="$1" repo="$2" branch="$3"
+            shift 3
+            local new_sha old_sha
+            new_sha=$(gh api "repos/${repo}/commits/${branch}" --jq '.sha' 2>/dev/null || true)
+            if [ -z "${new_sha}" ]; then
+              echo "::warning title=Upstream check failed::无法获取 ${repo}@${branch} 最新提交，跳过"
+              SUMMARY_ROWS+="| ${repo} | ${branch} | 获取失败 | 跳过 |"$'\n'
+              return 0
+            fi
+            NEW_SHAS["${key}"]="${new_sha}"
+            old_sha=$(jq -r --arg k "${key}" '.[$k] // ""' "${STATE_FILE}")
+            if [ "${FORCE_BUILD}" = "true" ] || [ "${old_sha}" != "${new_sha}" ]; then
+              HAS_CHANGES=true
+              local wf
+              for wf in "$@"; do
+                TRIGGER_LIST+="${wf}"$'\n'
+              done
+              SUMMARY_ROWS+="| ${repo} | ${branch} | \`\${old_sha:0:7}\` → \`\${new_sha:0:7}\` | 触发编译 |"$'\n'
+              echo "${key}: ${old_sha} -> ${new_sha}"
+            else
+              SUMMARY_ROWS+="| ${repo} | ${branch} | \`\${new_sha:0:7}\` | 无更新 |"$'\n'
+              echo "${key}: unchanged (${new_sha})"
+            fi
+          }
+
+          # key | 上游仓库 | 分支 | 更新时触发的编译工作流
+          check_one "immortalwrt-master" "immortalwrt/immortalwrt" "master" "build.yml"
+          check_one "chasey-2512" "chasey-dev/immortalwrt-mt798x-rebase" "25.12" "build-360t7.yml" "build-360t7-ap.yml"
+          check_one "padavanonly-66" "padavanonly/immortalwrt-mt798x-6.6" "openwrt-24.10-6.6" "build-360t7-ap-padavan.yml"
+
+          if [ "${HAS_CHANGES}" = "true" ]; then
+            for key in "${!NEW_SHAS[@]}"; do
+              tmp_file=$(mktemp)
+              jq --arg k "${key}" --arg v "${NEW_SHAS[$key]}" '.[$k] = $v' "${STATE_FILE}" > "${tmp_file}" && mv "${tmp_file}" "${STATE_FILE}"
+            done
+            if ! git diff --quiet -- "${STATE_FILE}"; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add "${STATE_FILE}"
+              git commit -m "chore: 上游源码有更新，更新基线 SHA 并触发固件编译"
+              git push origin "HEAD:${{ github.ref_name }}" || echo "::warning title=State push failed::状态文件回写失败，下次检查可能重复触发编译"
+            fi
+            printf "%s" "${TRIGGER_LIST}" | sort -u | while read -r wf; do
+              [ -n "${wf}" ] || continue
+              echo "Dispatching ${wf} ..."
+              gh workflow run "${wf}" --ref "${{ github.ref_name }}" || echo "::warning title=Dispatch failed::触发 ${wf} 失败"
+            done
+          else
+            echo "No upstream updates, skip building."
+          fi
+
+          {
+            echo "## 上游源码检查结果"
+            echo ""
+            echo "| 上游仓库 | 分支 | 提交 | 状态 |"
+            echo "| --- | --- | --- | --- |"
+            printf "%s" "${SUMMARY_ROWS}"
+            echo ""
+            if [ "${HAS_CHANGES}" = "true" ]; then
+              echo "检测到更新（或强制编译），已触发相应固件编译工作流；状态文件 ${STATE_FILE} 已回写。"
+            else
+              echo "本次没有上游更新，未触发任何编译。"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"

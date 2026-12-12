@@ -79,3 +79,19 @@
 本项目遵循 MIT 许可证，详见 LICENSE 文件。
 
 -- 文件自动更新：该 README 根据仓库中的脚本内容进行同步整理，建议在脚本变动后一并更新 README。
+
+
+## 自动编译：上游源码有更新才编译
+
+.github/workflows/check-upstream.yml 每 6 小时（cron 为 0 */6 * * *）检查三个上游源码的 HEAD 提交，与仓库内 .github/upstream-state.json 记录的上次编译基线对比：有更新时才触发对应工作流编译并发布 Release，没有更新则跳过。修改检查频率改这个文件的 cron 即可。
+
+| 上游源码 | 分支 | 触发的编译工作流 |
+| --- | --- | --- |
+| immortalwrt/immortalwrt | master | build.yml（x86） |
+| chasey-dev/immortalwrt-mt798x-rebase | 25.12 | build-360t7.yml、build-360t7-ap.yml |
+| padavanonly/immortalwrt-mt798x-6.6 | openwrt-24.10-6.6 | build-360t7-ap-padavan.yml |
+
+- 手动强制重编译全部：Actions →「Check upstream & auto build」→ Run workflow → 勾选 force_build。
+- 单独编译某个机型：直接手动运行对应的编译工作流（workflow_dispatch），不受上游检测限制。
+- 状态文件 .github/upstream-state.json 是基线，由工作流在触发编译时自动回写；删掉它下次检查会把全部上游当作有更新并重新编译。
+- 注意：检测的是以上三个主源码仓库。编译过程中另外克隆的主题/插件小仓库（如 luci-theme-maofan）有更新不会单独触发，会在下一次主源码更新编译时一并带上新版。
