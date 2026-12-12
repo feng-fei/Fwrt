@@ -7,7 +7,9 @@ git clone https://github.com/gdy666/luci-app-lucky.git package/luci-app-lucky
 git clone https://github.com/anothaDev/luci-theme-vantage.git package/luci-theme-vantage
 # 添加 honk 插件源（含 honk 内核包与 luci-app-honk 界面）
 git clone https://github.com/QiuSimons/luci-app-honk.git package/luci-app-honk
-# honk-core 直接用上游预编译二进制（Makefile 的 HONK_SRC_VERSION=88d470c 正是 v0.1.0-beta.5 的 commit；有 bin 且无 .stamp 时构建脚本跳过 Rust 编译）
+# 固定到 2026-12-06 版本（77ee70f，12-07 成功构建时用的就是它）：上游 2026-12-08 起要求预编译 honk-core.bin 带匹配的 .stamp 元数据，否则回退源码编译并需要 zig/cargo/bpf-linker 而失败（zig not found）。该版本构建脚本在 bin 存在且无 .stamp 时直接使用预编译 bin，与下方下载配套；再次升级 honk 前需先评估是补 stamp 还是在 CI 装 Rust/zig 工具链。
+git -C package/luci-app-honk checkout --detach 77ee70fe004d25d8076e27b2af38970135f1026e
+# honk-core 直接用上游预编译二进制（固定版本下 bin 存在且无 .stamp 时构建脚本跳过 Rust 编译）
 HONK_CORE_VER=v0.1.0-beta.5
 mkdir -p package/luci-app-honk/honk/files
 curl -fL --retry 3 -o /tmp/honk-core.tar.gz \
