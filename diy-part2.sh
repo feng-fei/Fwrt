@@ -30,6 +30,8 @@ CONFIG_PACKAGE_luci-theme-vantage=y
 CONFIG_PACKAGE_luci-app-vantage=y
 CONFIG_PACKAGE_luci-app-honk=y
 CONFIG_PACKAGE_honk=y
+CONFIG_PACKAGE_adguardhome=y
+CONFIG_PACKAGE_luci-app-adguardhome=y
 CONFIG_PACKAGE_luci-app-autoreboot=y
 CONFIG_PACKAGE_luci-app-ttyd=y
 CONFIG_PACKAGE_luci-theme-aurora=y
@@ -65,3 +67,8 @@ uci commit luci
 exit 0
 INIT
 chmod +x package/base-files/files/etc/uci-defaults/99-f-wrt-init
+
+# 5. DNS 链路默认配置（AGH 前置过滤 + clash 分流 + 防泄漏 + 看门狗）
+#    文件来源：fwrt-files/（沿用主路由当前配置）
+cp -a "$(cd "$(dirname "$0")" && pwd)/fwrt-files/." package/base-files/files/
+chmod +x package/base-files/files/etc/uci-defaults/zz-fwrt-dns package/base-files/files/usr/libexec/fwrt-dns-watchdog
