@@ -18,6 +18,18 @@ uci -q commit openclash
 uci -q set adguardhome.config.enabled='1'
 uci -q commit adguardhome
 
+# 3.1) IPv6 分配：只用 SLAAC（避免 SLAAC+DHCPv6 双份地址），不强制通告默认路由
+uci -q set dhcp.lan.ra='server'
+uci -q set dhcp.lan.ra_slaac='1'
+uci -q set dhcp.lan.dhcpv6='disabled'
+uci -q set dhcp.lan.ra_default='0'
+uci -q commit dhcp
+
+# 3.2) OpenClash DNS 支持 AAAA（否则 dns.ipv6 生成为 false，IPv6 域名解析为空）
+uci -q set openclash.config.dns_ipv6='1'
+uci -q set openclash.config.ipv6_dns='1'
+uci -q commit openclash
+
 # 4) OpenClash 自定义规则：拒绝 DoT/DoQ (853)
 mkdir -p /etc/openclash/custom
 RULES=/etc/openclash/custom/openclash_custom_rules.list

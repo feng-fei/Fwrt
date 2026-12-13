@@ -29,6 +29,8 @@ dns:
   refuse_any: true
   upstream_dns:
     - 127.0.0.1:7874
+    - 2408:8888::8
+    - 2408:8899::8
     - '[/lan/]127.0.0.1:5353'
     - '[/local/]127.0.0.1:5353'
   upstream_dns_file: ""
@@ -38,6 +40,7 @@ dns:
   fallback_dns:
     - 223.5.5.5
     - 119.29.29.29
+    - 2400:3200::1
   upstream_mode: parallel
   fastest_timeout: 1s
   allowed_clients: []
