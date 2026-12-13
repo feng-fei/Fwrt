@@ -6,7 +6,21 @@ sed -i 's/ImmortalWrt/F-WRT/g' package/base-files/files/bin/config_generate
 
 # 1.1 设置固件版本和编译日期
 BUILD_DATE=$(date +%Y%m%d)
-sed -i "s/DISTRIB_DESCRIPTION=.*/DISTRIB_DESCRIPTION='F-WRT Build Date: $BUILD_DATE'/g" package/base-files/files/etc/os-release
+# 直接重写 os-release（原 sed 改的 DISTRIB_DESCRIPTION 字段在 os-release 里不存在，导致 LuCI 页脚显示 %D %V (%R)）
+cat > package/base-files/files/etc/os-release <<OSE
+NAME="F-WRT"
+VERSION="$BUILD_DATE"
+ID="immortalwrt"
+ID_LIKE="lede openwrt"
+PRETTY_NAME="F-WRT $BUILD_DATE"
+VERSION_ID="$BUILD_DATE"
+HOME_URL="https://github.com/feng-fei/Fwrt"
+BUG_URL="https://github.com/feng-fei/Fwrt/issues"
+SUPPORT_URL="https://github.com/feng-fei/Fwrt"
+BUILD_ID="$BUILD_DATE"
+OPENWRT_BOARD="x86/64"
+OPENWRT_ARCH="x86_64"
+OSE
 
 # 2. 注入配置到 .config
 cat >> .config <<EOF
