@@ -4,7 +4,7 @@
 # 添加 Lucky 插件源
 git clone https://github.com/gdy666/luci-app-lucky.git package/luci-app-lucky
 # 添加 Vantage 主题源（含 luci-theme-vantage 与 luci-app-vantage）
-git clone https://github.com/anothaDev/luci-theme-vantage.git package/luci-theme-vantage
+# git clone https://github.com/anothaDev/luci-theme-vantage.git package/luci-theme-vantage
 # 添加 honk 插件源（含 honk 内核包与 luci-app-honk 界面）
 git clone https://github.com/QiuSimons/luci-app-honk.git package/luci-app-honk
 # 固定到 2026-12-06 版本（77ee70f，12-07 成功构建时用的就是它）：上游 2026-12-08 起要求预编译 honk-core.bin 带匹配的 .stamp 元数据，否则回退源码编译并需要 zig/cargo/bpf-linker 而失败（zig not found）。该版本构建脚本在 bin 存在且无 .stamp 时直接使用预编译 bin，与下方下载配套；再次升级 honk 前需先评估是补 stamp 还是在 CI 装 Rust/zig 工具链。
@@ -26,5 +26,5 @@ git clone --depth 1 https://github.com/huladabang/luci-theme-maofan.git /tmp/mao
 mkdir -p package/maofan
 cp -r /tmp/maofan/packages/* package/maofan/
 #luci-app-aurora 增加
-git clone https://github.com/eamonxg/luci-theme-aurora.git package/luci-theme-aurora
-git clone https://github.com/eamonxg/luci-app-aurora-config.git package/luci-app-aurora-config
+# git clone https://github.com/eamonxg/luci-theme-aurora.git package/luci-theme-aurora
+# git clone https://github.com/eamonxg/luci-app-aurora-config.git package/luci-app-aurora-config

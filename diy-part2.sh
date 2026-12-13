@@ -37,19 +37,23 @@ CONFIG_LUCI_LANG_zh_Hans=y
 CONFIG_PACKAGE_luci=y
 CONFIG_PACKAGE_luci-app-lucky=y
 CONFIG_PACKAGE_lucky=y
-CONFIG_PACKAGE_luci-app-aurora-config=y
+# CONFIG_PACKAGE_luci-app-aurora-config is not set
 CONFIG_PACKAGE_luci-app-homeproxy=n
 CONFIG_PACKAGE_luci-app-openclash=y
-CONFIG_PACKAGE_luci-theme-vantage=y
-CONFIG_PACKAGE_luci-app-vantage=y
+# CONFIG_PACKAGE_luci-theme-vantage is not set
+# CONFIG_PACKAGE_luci-app-vantage is not set
 CONFIG_PACKAGE_luci-app-honk=y
 CONFIG_PACKAGE_honk=y
 CONFIG_PACKAGE_adguardhome=y
 CONFIG_PACKAGE_luci-app-adguardhome=y
 CONFIG_PACKAGE_luci-app-autoreboot=y
 CONFIG_PACKAGE_luci-app-ttyd=y
-CONFIG_PACKAGE_luci-theme-aurora=y
+# CONFIG_PACKAGE_luci-theme-aurora is not set
 CONFIG_PACKAGE_luci-theme-maofan=y
+CONFIG_PACKAGE_nlbwmon=y
+CONFIG_PACKAGE_luci-app-maofan=y
+CONFIG_PACKAGE_maofan-stun=y
+CONFIG_PACKAGE_maofan-data=y
 CONFIG_PACKAGE_kmod-r8125=y
 CONFIG_PACKAGE_kmod-virtio-net=y
 CONFIG_PACKAGE_kmod-virtio-blk=y
@@ -76,6 +80,7 @@ echo "vm.dirty_background_ratio=5" >> /etc/sysctl.conf
 
 # ----- 强制中文界面 -----
 uci set luci.main.lang=zh_cn
+uci set luci.main.mediaurlbase='/luci-static/maofan'
 uci commit luci
 
 exit 0
