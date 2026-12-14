@@ -30,6 +30,13 @@ uci -q set openclash.config.dns_ipv6='1'
 uci -q set openclash.config.ipv6_dns='1'
 uci -q commit openclash
 
+# 3.3) 主题只保留 MaoFan：清除升级保留配置带来的旧主题条目与孤儿配置
+uci -q delete luci.themes.Aurora
+uci -q delete luci.themes.Vantage
+uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+uci -q commit luci
+rm -f /etc/config/aurora /etc/config/vantage /etc/config/vantage_theme
+
 # 4) OpenClash 自定义规则：拒绝 DoT/DoQ (853)
 mkdir -p /etc/openclash/custom
 RULES=/etc/openclash/custom/openclash_custom_rules.list
