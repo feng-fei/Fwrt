@@ -72,7 +72,7 @@ jobs:
 
           # key | 上游仓库 | 分支 | 更新时触发的编译工作流
           check_one "immortalwrt-master" "immortalwrt/immortalwrt" "master" "build.yml"
-          check_one "chasey-2512" "chasey-dev/immortalwrt-mt798x-rebase" "25.12" "build-360t7.yml" "build-360t7-ap.yml"
+          check_one "chasey-2512" "chasey-dev/immortalwrt-mt798x-rebase" "25.12" "build-360t7-ap.yml"
           check_one "padavanonly-66" "padavanonly/immortalwrt-mt798x-6.6" "openwrt-24.10-6.6" "build-360t7-ap-padavan.yml"
 
           if [ "${HAS_CHANGES}" = "true" ]; then
