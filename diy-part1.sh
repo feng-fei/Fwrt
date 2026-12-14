@@ -16,9 +16,11 @@ curl -fL --retry 3 -o /tmp/honk-core.tar.gz \
   "https://github.com/daeuniverse/honk/releases/download/${HONK_CORE_VER}/honk-core-${HONK_CORE_VER}-x86_64-unknown-linux-musl-full.tar.gz"
 tar -xzf /tmp/honk-core.tar.gz -C /tmp
 # QiuSimons 的 init 脚本没挂 bpffs，honk 启动前必须有 /sys/fs/bpf
+[ -f package/luci-app-honk/honk/files/honk.init ] && {
 sed -i '/^start_service() {/a\
-    mkdir -p /sys/fs/bpf\
-    mount -t bpf bpf /sys/fs/bpf 2>/dev/null || true' package/luci-app-honk/honk/files/honk.init
+      mkdir -p /sys/fs/bpf\
+      mount -t bpf bpf /sys/fs/bpf 2>/dev/null || true' package/luci-app-honk/honk/files/honk.init
+}
 install -m 0755 "/tmp/honk-core-${HONK_CORE_VER}-x86_64-unknown-linux-musl-full/honk-core" \
   package/luci-app-honk/honk/files/honk-core.bin
 # 添加 MaoFan 主题（仓库为 packages/ 多包结构，按 README 拷入 package/maofan）
