@@ -27,10 +27,6 @@ cat >> .config <<EOF
 CONFIG_TARGET_x86=y
 CONFIG_TARGET_x86_64=y
 CONFIG_TARGET_x86_64_DEVICE_generic=y
-# honk 为 eBPF/CO-RE 程序，需要内核 BTF（x86_64 默认不开启，这里显式打开）
-CONFIG_KERNEL_DEBUG_INFO=y
-CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
-CONFIG_KERNEL_DEBUG_INFO_BTF=y
 CONFIG_TARGET_KERNEL_PARTSIZE=64
 CONFIG_TARGET_ROOTFS_PARTSIZE=944
 CONFIG_LUCI_LANG_zh_Hans=y
@@ -42,9 +38,6 @@ CONFIG_PACKAGE_luci-app-homeproxy=n
 CONFIG_PACKAGE_luci-app-openclash=y
 # CONFIG_PACKAGE_luci-theme-vantage is not set
 # CONFIG_PACKAGE_luci-app-vantage is not set
-CONFIG_PACKAGE_luci-app-honk=y
-CONFIG_PACKAGE_luci-lib-daeuniverse=y
-CONFIG_PACKAGE_honk=y
 CONFIG_PACKAGE_adguardhome=y
 CONFIG_PACKAGE_luci-app-adguardhome=y
 CONFIG_PACKAGE_luci-app-autoreboot=y
@@ -91,4 +84,4 @@ chmod +x package/base-files/files/etc/uci-defaults/99-f-wrt-init
 # 5. DNS 链路默认配置（AGH 前置过滤 + clash 分流 + 防泄漏 + 看门狗）
 #    文件来源：fwrt-files/（沿用主路由当前配置）
 cp -a "$(cd "$(dirname "$0")" && pwd)/fwrt-files/." package/base-files/files/
-chmod +x package/base-files/files/etc/uci-defaults/zz-fwrt-dns package/base-files/files/etc/uci-defaults/90-honk-autostart package/base-files/files/etc/init.d/honk package/base-files/files/usr/libexec/fwrt-dns-watchdog
+chmod +x package/base-files/files/etc/uci-defaults/zz-fwrt-dns  package/base-files/files/usr/libexec/fwrt-dns-watchdog
