@@ -23,6 +23,10 @@ sed -i '/^start_service() {/a\
 }
 install -m 0755 "/tmp/honk-core-${HONK_CORE_VER}-x86_64-unknown-linux-musl-full/honk-core" \
   package/luci-app-honk/honk/files/honk-core.bin
+# honk 的 LuCI 界面在官方 daeuniverse/openwrt-packages（QiuSimons 仓库只有内核），只拷两个界面包，避免 honk 包重名
+git clone --depth 1 https://github.com/daeuniverse/openwrt-packages.git /tmp/dae-pkgs
+cp -r /tmp/dae-pkgs/luci-app-honk /tmp/dae-pkgs/luci-lib-daeuniverse package/
+rm -rf /tmp/dae-pkgs
 # 添加 MaoFan 主题（仓库为 packages/ 多包结构，按 README 拷入 package/maofan）
 git clone --depth 1 https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan
 mkdir -p package/maofan

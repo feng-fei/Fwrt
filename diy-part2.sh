@@ -43,6 +43,7 @@ CONFIG_PACKAGE_luci-app-openclash=y
 # CONFIG_PACKAGE_luci-theme-vantage is not set
 # CONFIG_PACKAGE_luci-app-vantage is not set
 CONFIG_PACKAGE_luci-app-honk=y
+CONFIG_PACKAGE_luci-lib-daeuniverse=y
 CONFIG_PACKAGE_honk=y
 CONFIG_PACKAGE_adguardhome=y
 CONFIG_PACKAGE_luci-app-adguardhome=y
@@ -90,4 +91,4 @@ chmod +x package/base-files/files/etc/uci-defaults/99-f-wrt-init
 # 5. DNS 链路默认配置（AGH 前置过滤 + clash 分流 + 防泄漏 + 看门狗）
 #    文件来源：fwrt-files/（沿用主路由当前配置）
 cp -a "$(cd "$(dirname "$0")" && pwd)/fwrt-files/." package/base-files/files/
-chmod +x package/base-files/files/etc/uci-defaults/zz-fwrt-dns package/base-files/files/usr/libexec/fwrt-dns-watchdog
+chmod +x package/base-files/files/etc/uci-defaults/zz-fwrt-dns package/base-files/files/etc/uci-defaults/90-honk-autostart package/base-files/files/etc/init.d/honk package/base-files/files/usr/libexec/fwrt-dns-watchdog
