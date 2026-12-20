@@ -16,7 +16,9 @@ uci -q commit openclash
 
 # 3) AGH 服务启用
 uci -q set adguardhome.config.enabled='1'
+uci -q set adguardhome.config.work_dir='/etc/adguardhome/work'
 uci -q commit adguardhome
+mkdir -p /etc/adguardhome/work; chown adguardhome:adguardhome /etc/adguardhome/work; chmod 700 /etc/adguardhome/work
 
 # 3.1) IPv6 分配：只用 SLAAC（避免 SLAAC+DHCPv6 双份地址），不强制通告默认路由
 uci -q set dhcp.lan.ra='server'
